@@ -7,3 +7,8 @@
 ## may be copied, modified, propagated, or distributed except according to
 ## the terms contained in the LICENSE.txt file.
 ##############################################################################
+
+set_clock_groups -asynchronous -group [get_clocks {dmaPriClk}] -group [get_clocks -include_generated_clocks {qsfp0RefClkP0}]
+set_clock_groups -asynchronous -group [get_clocks {dmaPriClk}] -group [get_clocks -include_generated_clocks {qsfp0RefClkP1}]
+set_clock_groups -asynchronous -group [get_clocks {dmaPriClk}] -group [get_clocks -include_generated_clocks {qsfp1RefClkP0}]
+set_clock_groups -asynchronous -group [get_clocks {dmaPriClk}] -group [get_clocks -include_generated_clocks {qsfp1RefClkP1}]
