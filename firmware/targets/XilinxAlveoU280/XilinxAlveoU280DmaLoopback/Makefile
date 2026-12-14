@@ -1,5 +1,5 @@
 # Define target part
-export PRJ_PART = XCU280-FSVH2892-2L-E
+export PRJ_PART = xcu55c-fsvh2892-2L-e
 
 # Define target output
 target: mcs
