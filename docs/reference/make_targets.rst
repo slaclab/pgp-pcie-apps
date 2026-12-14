@@ -18,12 +18,11 @@ From inside ``firmware/targets/<Board>/<Target>/``:
      - Effect
    * - ``make``
      - Default target (most target ``Makefile``\s set ``target: prom``;
-       a few use the equivalent ``bit`` or ``mcs`` alias).  Runs
+       a few use the equivalent ``mcs`` alias).  Runs
        synthesis, implementation, ``write_bitstream``, and
        ``write_cfgmem`` for the PROM image.  Produces
        ``images/<IMAGENAME>.bit`` and ``images/<IMAGENAME>.mcs`` (the
-       ``.mcs`` only if the target has ``vivado/promgen.tcl``; the
-       ``AlphaDataKu3`` targets do not).
+       ``.mcs`` only if the target has ``vivado/promgen.tcl``).
    * - ``make bit`` / ``make prom`` / ``make mcs``
      - Aliases for the same batch build.  Which images are written is
        controlled by the `Image Generation Flags`_ below (for example,

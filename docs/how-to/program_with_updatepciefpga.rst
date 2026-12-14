@@ -40,9 +40,6 @@ The script lists the images it finds and prompts you to pick one.  Add
 Notes for pgp-pcie-apps Targets
 -------------------------------
 
-- **No PROM image:** the ``AlphaDataKu3`` targets build no ``.mcs`` and
-  their firmware reports no programmable boot PROM, so program them over
-  JTAG with the ``.bit`` instead.
 - **Bifurcated PCIe:** on the ``*BifurcatedPcie`` targets, point
   ``--dev`` at the primary endpoint; the secondary endpoint stops with
   ``No PROM type detected!!!``.

@@ -15,7 +15,7 @@ target designs that build into ``.bit`` and ``.mcs`` artifacts.
 
 The repository is hardware-agnostic and supports PCIe cards built
 around Xilinx UltraScale and UltraScale+ FPGAs (Xilinx, Abaco,
-AlphaData, BittWare, and SLAC boards) via the :repo:`firmware/targets/`
+BittWare, and SLAC boards) via the :repo:`firmware/targets/`
 tree.
 
 Features

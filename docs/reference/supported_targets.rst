@@ -96,9 +96,6 @@ targets only.
      - ``DmaLoopback``, ``PrbsTester``
    * - :repo:`AbacoPc821Ku115 <firmware/targets/AbacoPc821Ku115/>`
      - ``DmaLoopback``, ``PrbsTester``
-   * - :repo:`AlphaDataKu3 <firmware/targets/AlphaDataKu3/>`
-     - ``DmaLoopback``, ``PrbsTester`` (no PROM image; see
-       :doc:`/reference/make_targets`)
    * - :repo:`XilinxAlveoU55c <firmware/targets/XilinxAlveoU55c/>`
      - ``DmaLoopback`` (plus ``CmsBlockDesign_wrapper``, a ``dcp``
        helper, not an application)
