@@ -26,17 +26,26 @@ class HtspRoot(pr.Root):
     # The HTSP targets always have two lanes
     NUM_LANE = 2
 
+    # CAUI-4: four GT lanes per HTSP lane, each at 25.78125 Gb/s
+    NUM_GT       = 4
+    GT_LINE_RATE = 25.78125
+
     def __init__(self,
             dev          = '/dev/datadev_0',
             numVc        = 1,    # Number of virtual channels per lane
             swPrbs       = True, # Enable the SW PRBS receivers and transmitters
             prbsWidth    = 512,  # SW PRBS generator width in bits
             boardType    = None, # PCIe card type, used to select the I2C mapping
+            eyeScanHook  = 'RxReset', # Eye scan RX reset hook: 'RxReset' (whole link) or 'EyeScanReset' (per GT lane)
             **kwargs):
         super().__init__(timeout=5.0, **kwargs)
 
         self._numVc  = numVc
         self._swPrbs = swPrbs
+        self._eyeGts = []
+
+        if eyeScanHook not in ('RxReset', 'EyeScanReset'):
+            raise ValueError(f'Invalid eyeScanHook ({eyeScanHook})')
 
         self.zmqServer = pr.interfaces.ZmqServer(root=self, addr='127.0.0.1', port=0)
         self.addInterface(self.zmqServer)
@@ -72,9 +81,26 @@ class HtspRoot(pr.Root):
                 expand  = True,
             ))
 
+            # GT control and the four GTYE4 channel DRP windows
+            self.add(htsp.HtspCaui4GtyGt(
+                name    = f'Gt[{lane}]',
+                offset  = laneBase + 0x1000,
+                memBase = self.memMap,
+                expand  = False,
+            ))
+
+            # Eye scan RX reset hook of each GT lane
+            for i in range(self.NUM_GT):
+                gt = self.Gt[lane].GtDrp[i]
+                if eyeScanHook == 'RxReset':
+                    htsp.HtspEyeScanLink.connectRxReset(gt, self.Lane[lane])
+                else:
+                    htsp.HtspEyeScanLink.connectEyeScanReset(gt, self.Gt[lane].EyeScanReset[i], self.Lane[lane])
+                self._eyeGts.append(gt)
+
             self.add(axi.AxiStreamMonAxiL(
                 name        = f'TxAxisMon[{lane}]',
-                offset      = laneBase + 0x1000,
+                offset      = laneBase + 0x8000,
                 numberLanes = numVc,
                 memBase     = self.memMap,
                 expand      = False,
@@ -82,7 +108,7 @@ class HtspRoot(pr.Root):
 
             self.add(axi.AxiStreamMonAxiL(
                 name        = f'RxAxisMon[{lane}]',
-                offset      = laneBase + 0x2000,
+                offset      = laneBase + 0x9000,
                 numberLanes = numVc,
                 memBase     = self.memMap,
                 expand      = False,
@@ -130,6 +156,10 @@ class HtspRoot(pr.Root):
     def start(self, **kwargs):
         super().start(**kwargs)
 
+        # A LocalVariable can only be set once the update queue exists, so the line rate is set after the start
+        for gt in self._eyeGts:
+            gt.EyeScan.LineRateGbps.set(self.GT_LINE_RATE)
+
         # Check for Bifurcated Pcie
         if self.AxiPcieCore.AxiVersion.ImageName.getDisp() == 'XilinxVariumC1100Htsp100GbpsBifurcatedPcie':
 
@@ -142,6 +172,7 @@ class HtspRoot(pr.Root):
 
             # Hide and disable the lane owned by the other endpoint
             self._disable(self.Lane[disableIndex])
+            self._disable(self.Gt[disableIndex])
             self._disable(self.TxAxisMon[disableIndex])
             self._disable(self.RxAxisMon[disableIndex])
 

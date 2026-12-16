@@ -9,9 +9,9 @@ command-line arguments, builds one of the ``pr.Root`` classes from the
 accept ``--dev`` (default ``/dev/datadev_0``) to select the card and
 ``--guiType`` (``PyDM`` by default, or ``None``) to run headless.  Only
 ``LoopbackTesting.py`` also accepts ``--type`` to select the backend
-(``pcie`` or ``sim``).  ``PgpEyeScan.py`` is a headless command-line tool: it
-takes ``--dev`` and ``--boardType`` but not ``--guiType``, and never starts
-PyDM.  ``updatePcieFpga.py`` is a standalone PROM
+(``pcie`` or ``sim``).  ``PgpEyeScan.py`` and ``HtspEyeScan.py`` are headless
+command-line tools: they take ``--dev`` and ``--boardType`` but not
+``--guiType``, and never start PyDM.  ``updatePcieFpga.py`` is a standalone PROM
 programming tool and ``setupLibPaths.py`` is a path helper.
 
 Running Headless
@@ -53,9 +53,10 @@ module per ``pr.Root``, so they can be reused outside the launchers
        ``AxiStreamDmaV2Fifo`` monitors and per-lane ``PgpGtDrp`` GT DRP
        devices (both selected by ``boardType``)
    * - ``HtspRoot``
-     - ``HtspTesting.py``, ``HtspMonitor.py``
+     - ``HtspTesting.py``, ``HtspMonitor.py``, ``HtspEyeScan.py``
      - ``AxiPcieCore``, two ``HtspAxiL`` lanes with RX/TX
-       ``AxiStreamMonAxiL``, optional SW PRBS per VC
+       ``AxiStreamMonAxiL``, per-lane ``Gt[n]`` with the four CAUI-4
+       ``GtDrp`` GT DRP devices, optional SW PRBS per VC
    * - ``LoopbackRoot``
      - ``LoopbackTesting.py``
      - ``AxiPcieCore``, ``GtRefClockMon``, SW PRBS TX/RX per VC over the
@@ -171,6 +172,21 @@ HtspMonitor.py
 Read-only monitoring variant of ``HtspTesting.py`` (``HtspRoot``
 without the PRBS source/sink), analogous to ``PgpMonitor.py``.
 Defaults to 4 VCs.
+
+HtspEyeScan.py
+~~~~~~~~~~~~~~
+
+:repo:`software/scripts/HtspEyeScan.py`
+
+Headless eye scan of the HTSP CAUI-4 GT receivers, the HTSP counterpart of
+``PgpEyeScan.py``.  Lanes ``0``-``3`` are ``Lane[0]`` GT lanes 0-3 and lanes
+``4``-``7`` are ``Lane[1]`` GT lanes 0-3.
+
+.. code-block:: bash
+
+   python HtspEyeScan.py --lanes 0-3 --mode Eye --outDir ./scans
+
+See :doc:`/how-to/run_eye_scan`.
 
 PrbsTesting.py
 ~~~~~~~~~~~~~~
