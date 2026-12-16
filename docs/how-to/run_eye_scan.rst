@@ -9,7 +9,8 @@ repository drives it in two ways: the headless command-line tool
 ``software/scripts/PgpEyeScan.py`` (:repo:`software/scripts/PgpEyeScan.py`) and the
 ``EyeScan`` node under each ``PgpGtDrp[n]`` of the PyDM tree.  It was
 validated on the GTH transceivers of a KCU1500 and the GTY transceivers of a
-Varium C1100 (see `Validation Scope`_).
+Varium C1100 (see `Validation Scope`_).  The HTSP 100 Gbps targets have their
+own script, ``software/scripts/HtspEyeScan.py`` (see `HTSP Targets`_).
 
 Quick Start
 -----------
@@ -292,6 +293,49 @@ Status Meanings
    An invalid parameter, a failed register restore, or an analysis that failed
    after the scan (the measured counts are kept and saved).
 
+HTSP Targets
+------------
+
+On the HTSP images each ``HtspWrapper`` builds its ``HtspCaui4Gty`` with the
+GT DRP enabled (``EN_DRP_G``), and ``HtspRoot`` adds ``Gt[n]``
+(``surf.protocols.htsp.HtspCaui4GtyGt``) per QSFP cage with the four CAUI-4
+GT channels as ``Gt[n].GtDrp[0..3]`` (``surf.xilinx.Gtye4Channel``, each with
+its ``EyeScan`` child).  ``HtspEyeScan.py`` builds an ``HtspRoot`` with no
+software PRBS, polling off and no read at start, and hands each GT channel to
+the same surf runner with an ``HtspEyeScanLink`` adapter (link counters,
+``Ctrl`` word, ``PhyRxActive``, ``LinkReady`` and ``RemRxLinkReady``, and
+``Ctrl.Loopback``, all link-wide).
+
+* Lanes ``0``-``3`` are ``Lane[0]`` (QSFP[0]) GT lanes 0-3, lanes ``4``-``7``
+  are ``Lane[1]`` (QSFP[1]) GT lanes 0-3.  On the bifurcated-PCIe image only
+  the lanes of the link the endpoint owns are scanned.
+* ``--lineRate`` defaults to ``25.78125`` and ``--equalizer`` to ``lpm``: the
+  CAUI-4 GTY runs the LPM equalizer.
+* ``--resetHook`` selects the RX reset that arms the sampler:
+
+  * ``RxReset`` (default): ``Lane[n].Ctrl.RxReset``, which re-initializes the
+    whole CAUI-4 core (RX and TX of the four GT lanes), with
+    ``RxStatus.PhyRxActive`` as the ready signal.  The four lanes of a link
+    share it, so they scan one at a time (``--parallel`` defaults to false).
+  * ``EyeScanReset``: the lane's own GT EYESCANRESET bit
+    (``Gt[n].EyeScanReset[i]``), which resets only that lane's eye-scan
+    logic, so the lanes scan in parallel by default.  The CAUI-4 link still
+    drops briefly at each reset or re-arm (``LinkDownCnt`` steps), and an
+    activation needed more resets than with ``RxReset``.
+
+* ``Ctrl.Loopback`` is one register for the four GT lanes of a link.
+
+.. code-block:: bash
+
+   python HtspEyeScan.py --mode Status                    # every lane, read only
+   python HtspEyeScan.py --lanes 0-3 --mode Probe
+   python HtspEyeScan.py --lanes 0-3 --mode Margin --outDir ./scans
+   python HtspEyeScan.py --lanes 0-3 --mode Eye --resetHook EyeScanReset
+
+In the PyDM GUIs (``HtspTesting.py``, ``HtspMonitor.py``) the same hooks are
+registered and ``LineRateGbps`` is preset, so ``Gt[n].GtDrp[i].EyeScan`` runs
+as described in `PyDM Use`_.
+
 Validation Scope
 ----------------
 
@@ -342,6 +386,32 @@ Measured:
   current worst case is 6 s higher in every mode.  A first run of the same
   checks failed (24 of 32 results) until the activation was fixed; the rerun
   passed all 32.
+
+* HTSP on the Varium C1100 (image ``XilinxVariumC1100Htsp100Gbps``, CAUI-4
+  at 25.78125 Gb/s, W 80, RXOUT_DIV 1, LPM), ``HtspEyeScan.py`` with the
+  ``RxReset`` hook, default floors and grid:
+
+  * QSFP[0] lanes 0 to 3 over a fiber loopback: ``Probe`` ended ``OK`` on all
+    four lanes with both hooks (``EyeScanReset`` from a soft cold); ``Margin``
+    ended ``OK`` on every lane in 30 to 45 s with no link drop during the scan.
+    With the QSFP CDR disabled (``Qsfp[0]`` ``TxCdrEnable`` and
+    ``RxCdrEnable`` read 0) the bathtubs showed an error floor of 1e-8 to 1e-9
+    across the eye and RS-FEC corrected codewords continuously; after setting
+    both to ``0xF`` the horizontal opening at 1e-12 went from 0 to 0.25 UI to
+    0.48 to 0.54 UI and the vertical opening to 218 to 234 codes, and SW PRBS
+    traffic ran with no corrected or uncorrected codeword.
+  * QSFP[1] lanes 4 to 7 over the same fiber loopback, CDR enabled (the
+    module's power-on state): ``Margin`` ``OK``, 0.50 to 0.56 UI at 1e-12 and
+    207 to 239 codes.
+  * QSFP[1] with no module or fiber: ``Probe`` ended ``NOT_ENABLED`` on lanes 4
+    to 7 after the 10 s ready timeout.
+  * ``EyeScanReset`` needed 3 to 6 resets per activation against 1 to 4 for
+    ``RxReset``, and each of them still dropped the link (``LinkDownCnt``
+    rose by 2 to 6 per lane).
+
+  A disabled QSFP CDR is the first thing to check when an HTSP eye looks
+  closed: set ``AxiPcieCore.Qsfp[n].TxCdrEnable`` and ``RxCdrEnable`` to
+  ``0xF`` (``HtspRoot`` with ``boardType='XilinxVariumC1100'``).
 
 Not validated: GTX (``Gtxe2Channel``) and GTP (``Gtpe2Channel``) are not
 supported yet and have no ``EyeScan`` child; no ``SlacPgpCardG4`` or

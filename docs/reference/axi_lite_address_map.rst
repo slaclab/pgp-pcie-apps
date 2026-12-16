@@ -135,6 +135,42 @@ PGP2b lanes use the three middle slots: GT DRP at ``0x0000``,
 PyRogue adds the PGP2b DRP as ``PgpGtDrp[n]`` at ``0x0000`` under the
 same ``--boardType`` rule.
 
+HTSP Lane Layout
+~~~~~~~~~~~~~~~~
+
+On the HTSP targets each ``HtspWrapper`` (one per QSFP cage, same 64 KB
+lane stride) decodes:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 22 56
+
+   * - Offset (within lane)
+     - Slave
+     - Contents
+   * - ``0x0000``
+     - HTSP core
+     - ``surf.HtspAxiL`` (PyRogue ``Lane[n]``), behind the internal
+       crossbar of ``HtspCaui4Gty`` (``EN_DRP_G => true``).
+   * - ``0x1000``
+     - GT control
+     - ``EyeScanReset[3:0]`` at ``0x1100``, one GT EYESCANRESET bit per
+       CAUI-4 lane.  PyRogue ``Gt[n]`` (``surf.HtspCaui4GtyGt``).
+   * - ``0x4000``-``0x7FFF``
+     - GT DRP
+     - The four GTYE4 channels, ``0x1000`` each.  PyRogue
+       ``Gt[n].GtDrp[0..3]`` (``surf.xilinx.Gtye4Channel``).
+   * - ``0x8000``
+     - TX stream monitor
+     - ``surf.AxiStreamMonAxiL`` (``TxAxisMon[n]``).
+   * - ``0x9000``
+     - RX stream monitor
+     - ``surf.AxiStreamMonAxiL`` (``RxAxisMon[n]``).
+
+HTSP images built before the GT DRP was added decode the stream monitors
+at ``0x1000`` and ``0x2000`` instead, so the current ``HtspRoot`` needs a
+matching image.
+
 Tracing in Software
 -------------------
 
