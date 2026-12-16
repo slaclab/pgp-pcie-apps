@@ -70,7 +70,13 @@ architecture mapping of HtspWrapper is
 
    constant NUM_AXIL_MASTERS_C : natural := 3;
 
-   constant AXIL_CONFIG_C : AxiLiteCrossbarMasterConfigArray(NUM_AXIL_MASTERS_C-1 downto 0) := genAxiLiteConfig(NUM_AXIL_MASTERS_C, AXIL_BASE_ADDR_G, 16, 12);
+   -- 0x0000:0x7FFF = HtspCaui4Gty (HtspAxiL, GT control, GT DRP)
+   -- 0x8000:0x8FFF = TX AXI stream monitor
+   -- 0x9000:0x9FFF = RX AXI stream monitor
+   constant AXIL_CONFIG_C : AxiLiteCrossbarMasterConfigArray(NUM_AXIL_MASTERS_C-1 downto 0) := (
+      0 => (baseAddr => AXIL_BASE_ADDR_G + x"0000", addrBits => 15, connectivity => x"FFFF"),
+      1 => (baseAddr => AXIL_BASE_ADDR_G + x"8000", addrBits => 12, connectivity => x"FFFF"),
+      2 => (baseAddr => AXIL_BASE_ADDR_G + x"9000", addrBits => 12, connectivity => x"FFFF"));
 
    signal axilWriteMasters : AxiLiteWriteMasterArray(NUM_AXIL_MASTERS_C-1 downto 0);
    signal axilWriteSlaves  : AxiLiteWriteSlaveArray(NUM_AXIL_MASTERS_C-1 downto 0) := (others => AXI_LITE_WRITE_SLAVE_EMPTY_SLVERR_C);
@@ -163,7 +169,8 @@ begin
          REFCLK_TYPE_G         => REFCLK_TYPE_G,
          -- AXI-Lite Settings
          AXIL_WRITE_EN_G       => true,
-         AXIL_CLK_FREQ_G       => AXIL_CLK_FREQ_G)
+         AXIL_CLK_FREQ_G       => AXIL_CLK_FREQ_G,
+         EN_DRP_G              => true)
       port map (
          -- Stable Clock and Reset
          stableClk       => axilClk,
